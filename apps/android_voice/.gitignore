@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+local.properties
+**/build/
+*.jks
+*.keystore
+captures/
+
+# Owner-only signing material and generated release installers
+*.p12
+*.pfx
+*.keystore.base64
+keystore.properties
+signing.properties
+release-out/

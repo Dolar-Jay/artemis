@@ -1,0 +1,22 @@
+{
+  "source": "https://github.com/tesseract-ocr/tessdata_fast",
+  "revision": "65727574dfcd264acbb0c3e07860e4e9e9b22185",
+  "tag": "4.1.0",
+  "models": {
+    "eng": {
+      "git_blob_sha1": "bbef4675053b5b468cdb477053e28b1c698ba08e",
+      "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "bytes": 4113088
+    },
+    "hin": {
+      "git_blob_sha1": "a8f0aaec09378115b12a2c6287c57695d082aea2",
+      "sha256": "4c73ffc59d497c186b19d1e90f5d721d678ea6b2e277b719bee4e2af12271825",
+      "bytes": 1122751
+    },
+    "guj": {
+      "git_blob_sha1": "151b9aad2945e3103118e5d36eee288f631d985a",
+      "sha256": "fa69658614b4946a9afae8853d67e0689838803dfa3d12c2e35ec53ee6f8df34",
+      "bytes": 1418394
+    }
+  }
+}
