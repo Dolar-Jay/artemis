@@ -25,6 +25,8 @@ data class UserPreferences(
     val provider: ModelProvider = ModelProvider.OPENAI,
     val model: String = "gpt-4o-mini",
     val fallback: String = "",
+    val openAiApi: OpenAiApi = OpenAiApi.CHAT_COMPLETIONS,
+    val maxOutputTokens: String = "4096",
     val allowedPackages: Set<String> = setOf("com.android.settings"),
     val profile: RunProfile = RunProfile.FLASH,
     val turnBudget: String = "0",
@@ -92,7 +94,8 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         try {
             require(ui.cloudConsent) { context.getString(R.string.cloud_consent_needed) }
             val model = if (fallback) ui.preferences.fallback.trim() else ui.preferences.model.trim()
-            val settings = ModelSettings(ui.preferences.provider, ui.apiKey.trim(), model)
+            val settings = ModelSettings(ui.preferences.provider, ui.apiKey.trim(), model, openAiApi = ui.preferences.openAiApi,
+                maxOutputTokens = ui.preferences.maxOutputTokens.toIntOrNull() ?: throw IllegalArgumentException(context.getString(R.string.invalid_output_tokens)))
             mutable.update { it.copy(connectionCheck = ConnectionCheck(ConnectionCheckPhase.CHECKING, model)) }
             connectionJob = viewModelScope.launch {
                 try {
@@ -115,6 +118,8 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
             provider = ModelProvider.valueOf(prefs.getString("provider", "OPENAI")!!),
             model = prefs.getString("model", "gpt-4o-mini")!!,
             fallback = prefs.getString("fallback", "")!!,
+            openAiApi = runCatching { OpenAiApi.valueOf(prefs.getString("openai_api", "CHAT_COMPLETIONS")!!) }.getOrDefault(OpenAiApi.CHAT_COMPLETIONS),
+            maxOutputTokens = prefs.getString("output_tokens", "4096")!!,
             allowedPackages = prefs.getStringSet("allowed", setOf("com.android.settings"))!!.toSet(),
             profile = RunProfile.valueOf(prefs.getString("profile", "FLASH")!!),
             turnBudget = prefs.getString("budget", "0")!!,
@@ -130,9 +135,10 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         if (AppState.flow.value.running) { notify(R.string.settings_locked); return }
         val before = mutable.value.preferences
         val next = change(before)
-        if (next.provider != before.provider || next.model != before.model || next.fallback != before.fallback) invalidateConnection()
+        if (next.provider != before.provider || next.model != before.model || next.fallback != before.fallback || next.openAiApi != before.openAiApi || next.maxOutputTokens != before.maxOutputTokens) invalidateConnection()
         mutable.update { it.copy(preferences = next) }
         prefs.edit().putString("provider", next.provider.name).putString("model", next.model)
+            .putString("openai_api", next.openAiApi.name).putString("output_tokens", next.maxOutputTokens)
             .putString("fallback", next.fallback).putStringSet("allowed", next.allowedPackages)
             .putString("profile", next.profile.name).putString("budget", next.turnBudget)
             .putBoolean("history", next.keepHistory).putBoolean("read_aloud", next.readAloud)
@@ -190,14 +196,14 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
                     val settings = ui.preferences
                     val localNavigation = ui.draft.trim().lowercase() in setOf("home", "go home", "back", "go back")
                     if (!localNavigation && (!UiPolicy.validModel(settings.model, settings.provider.name) ||
-                        !UiPolicy.validModel(settings.fallback, settings.provider.name, optional = true) || !UiPolicy.validBudget(settings.turnBudget))) {
+                        !UiPolicy.validModel(settings.fallback, settings.provider.name, optional = true) || !UiPolicy.validBudget(settings.turnBudget) || !UiPolicy.validOutputBudget(settings.maxOutputTokens))) {
                         settingsPage(SettingsPage.REASONING)
                         error(context.getString(R.string.fix_model_fields))
                     }
                     val turns = if (localNavigation) 0 else settings.turnBudget.toIntOrNull() ?: error(context.getString(R.string.invalid_budget))
                     require(turns >= 0) { context.getString(R.string.invalid_budget) }
                     AssistantService.instance?.startTask(ui.draft, ui.apiKey.trim(), settings.model.trim(), settings.allowedPackages.joinToString(","), ui.cloudConsent,
-                        settings.provider, settings.profile, turns, settings.keepHistory, settings.fallback.trim(), settings.vision)
+                        settings.provider, settings.profile, turns, settings.keepHistory, settings.fallback.trim(), settings.vision, settings.openAiApi, settings.maxOutputTokens.toIntOrNull() ?: 4096)
                         ?: error(context.getString(R.string.accessibility_disconnected))
                     mutable.update { it.copy(guidanceDraft = "") }
                     navigate(Destination.TASK)

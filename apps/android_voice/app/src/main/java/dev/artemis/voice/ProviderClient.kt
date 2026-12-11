@@ -35,7 +35,7 @@ internal class ProviderClient(
                 currentCoroutineContext().ensureActive()
                 waitMs = reply.retryAfterSeconds?.coerceIn(0L, 5L)?.times(1000) ?: 500L
                 if (reply.code !in 200..299) throw ProviderProtocol.httpFailure(settings.provider, reply.code)
-                val json = withContext(Dispatchers.Default) { ProviderProtocol.decode(settings.provider, reply.body) }
+                val json = withContext(Dispatchers.Default) { ProviderProtocol.decode(settings.provider, reply.body, settings.openAiApi) }
                 currentCoroutineContext().ensureActive()
                 return ProviderReply(json, LlmCallInfo(settings.provider, model, index > 0, (System.nanoTime() - started) / 1_000_000))
             } catch (cancelled: CancellationException) { throw cancelled }

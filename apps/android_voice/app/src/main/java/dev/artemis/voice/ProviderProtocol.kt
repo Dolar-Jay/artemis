@@ -25,16 +25,26 @@ internal object ProviderProtocol {
         val body: JSONObject
         when (provider) {
             ModelProvider.OPENAI -> {
-                url = "https://api.openai.com/v1/chat/completions"
                 headers["Authorization"] = "Bearer ${settings.apiKey}"
-                val content: Any = if (encoded.isEmpty()) user else JSONArray().apply {
-                    put(JSONObject().put("type", "text").put("text", user))
-                    encoded.forEach { put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$it"))) }
+                if (settings.openAiApi == OpenAiApi.RESPONSES) {
+                    url = "https://api.openai.com/v1/responses"
+                    val content = JSONArray().put(JSONObject().put("type", "input_text").put("text", user))
+                    encoded.forEach { content.put(JSONObject().put("type", "input_image").put("detail", "auto").put("image_url", "data:image/jpeg;base64,$it")) }
+                    body = JSONObject().put("model", settings.model).put("instructions", system).put("store", false)
+                        .put("max_output_tokens", settings.maxOutputTokens)
+                        .put("text", JSONObject().put("format", JSONObject().put("type", "json_object")))
+                        .put("input", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
+                } else {
+                    url = "https://api.openai.com/v1/chat/completions"
+                    val content: Any = if (encoded.isEmpty()) user else JSONArray().apply {
+                        put(JSONObject().put("type", "text").put("text", user))
+                        encoded.forEach { put(JSONObject().put("type", "image_url").put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$it"))) }
+                    }
+                    body = JSONObject().put("model", settings.model).put("store", false).put("max_completion_tokens", settings.maxOutputTokens)
+                        .put("response_format", JSONObject().put("type", "json_object"))
+                        .put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", system))
+                            .put(JSONObject().put("role", "user").put("content", content)))
                 }
-                body = JSONObject().put("model", settings.model).put("store", false).put("max_completion_tokens", 4096)
-                    .put("response_format", JSONObject().put("type", "json_object"))
-                    .put("messages", JSONArray().put(JSONObject().put("role", "system").put("content", system))
-                        .put(JSONObject().put("role", "user").put("content", content)))
                 // Do not force temperature=0: some reasoning models only accept their default.
             }
             ModelProvider.GEMINI -> {
@@ -44,16 +54,16 @@ internal object ProviderProtocol {
                     .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", user)).apply {
                         encoded.forEach { put(JSONObject().put("inlineData", JSONObject().put("mimeType", "image/jpeg").put("data", it))) }
                     })))
-                    .put("generationConfig", JSONObject().put("responseMimeType", "application/json").put("maxOutputTokens", 4096))
+                    .put("generationConfig", JSONObject().put("responseMimeType", "application/json").put("maxOutputTokens", settings.maxOutputTokens))
             }
             ModelProvider.ANTHROPIC -> {
                 url = "https://api.anthropic.com/v1/messages"
-                headers["x-api-key"] = settings.apiKey
-                headers["anthropic-version"] = "2023-06-01"
+                headers["Authorization"] = "Bearer ${settings.apiKey}"
+                headers["anthropic-version"] = "2026-10-21"
                 val content = JSONArray()
                 encoded.forEach { content.put(JSONObject().put("type", "image").put("source", JSONObject().put("type", "base64").put("media_type", "image/jpeg").put("data", it))) }
                 content.put(JSONObject().put("type", "text").put("text", user))
-                body = JSONObject().put("model", settings.model).put("max_tokens", 4096).put("system", system)
+                body = JSONObject().put("model", settings.model).put("max_tokens", settings.maxOutputTokens).put("system", system)
                     .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", content)))
             }
         }
@@ -71,10 +81,10 @@ internal object ProviderProtocol {
         else -> LlmFailureKind.INVALID_REQUEST
     }, code)
 
-    fun decode(provider: ModelProvider, raw: String): JSONObject = try {
+    fun decode(provider: ModelProvider, raw: String, openAiApi: OpenAiApi = OpenAiApi.CHAT_COMPLETIONS): JSONObject = try {
         val root = objectOnly(raw)
         val text = when (provider) {
-            ModelProvider.OPENAI -> {
+            ModelProvider.OPENAI -> if (openAiApi == OpenAiApi.RESPONSES) decodeResponses(root) else {
                 val choice = root.getJSONArray("choices").getJSONObject(0)
                 val message = choice.getJSONObject("message")
                 if (!message.isNull("refusal") && message.optString("refusal").isNotEmpty() || choice.optString("finish_reason") == "content_filter") throw LlmFailure(provider, LlmFailureKind.REFUSAL)
@@ -89,8 +99,8 @@ internal object ProviderProtocol {
                 if (block.isNotEmpty() && block != "BLOCK_REASON_UNSPECIFIED") throw LlmFailure(provider, LlmFailureKind.REFUSAL)
                 val candidate = root.getJSONArray("candidates").getJSONObject(0)
                 val reason = candidate.getString("finishReason")
-                if (reason == "MAX_TOKENS") throw LlmFailure(provider, LlmFailureKind.TRUNCATED)
-                if (reason in setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION")) throw LlmFailure(provider, LlmFailureKind.REFUSAL)
+                if (reason in setOf("MAX_TOKENS", "CONTINUATION")) throw LlmFailure(provider, LlmFailureKind.TRUNCATED)
+                if (reason in setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION", "ESCALATION", "PUP_LIMITED_DISABLED", "MODEL_ARMOR")) throw LlmFailure(provider, LlmFailureKind.REFUSAL)
                 require(reason == "STOP")
                 val parts = candidate.getJSONObject("content").getJSONArray("parts")
                 buildString { for (index in 0 until parts.length()) {
@@ -117,6 +127,41 @@ internal object ProviderProtocol {
         objectOnly(text)
     } catch (error: LlmFailure) { throw error }
       catch (_: Exception) { throw LlmFailure(provider, LlmFailureKind.INVALID_RESPONSE) }
+
+    /** Responses output can start with a reasoning item. output_text is an SDK helper, not the wire contract. */
+    private fun decodeResponses(root: JSONObject): String {
+        val provider = ModelProvider.OPENAI
+        val output = root.optJSONArray("output") ?: JSONArray()
+        // A refusal anywhere wins, even in an incomplete/otherwise malformed response.
+        for (index in 0 until output.length()) {
+            val content = output.getJSONObject(index).optJSONArray("content") ?: continue
+            for (part in 0 until content.length()) {
+                if (content.getJSONObject(part).optString("type") == "refusal") throw LlmFailure(provider, LlmFailureKind.REFUSAL)
+            }
+        }
+        val incomplete = root.optJSONObject("incomplete_details")?.optString("reason").orEmpty()
+        if (incomplete in setOf("content_filter", "steered") || root.optJSONObject("error")?.optString("code") == "content_filter") throw LlmFailure(provider, LlmFailureKind.REFUSAL)
+        if (root.optString("status") == "incomplete" && incomplete in setOf("max_output_tokens", "max_messages")) throw LlmFailure(provider, LlmFailureKind.TRUNCATED)
+        require(root.getString("status") == "completed" && root.isNull("error") && root.isNull("incomplete_details"))
+        return buildString {
+            for (index in 0 until output.length()) {
+                val item = output.getJSONObject(index)
+                when (item.getString("type")) {
+                    "reasoning" -> Unit // Never surface private reasoning or interpret it as an action.
+                    "message" -> {
+                        require(item.getString("role") == "assistant" && item.getString("status") == "completed")
+                        val content = item.getJSONArray("content")
+                        for (part in 0 until content.length()) {
+                            val block = content.getJSONObject(part)
+                            require(block.getString("type") == "output_text")
+                            append(strictString(block, "text"))
+                        }
+                    }
+                    else -> error("Unexpected Responses output item.")
+                }
+            }
+        }
+    }
 
     private fun strictString(json: JSONObject, key: String): String = json.get(key).also { require(it is String) } as String
 

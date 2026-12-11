@@ -26,7 +26,7 @@ class ProviderCommunicationTest {
             when (provider) {
                 ModelProvider.OPENAI -> { assertEquals("https://api.openai.com/v1/chat/completions", wire.url); assertEquals("Bearer fake-test-key", wire.headers["Authorization"]) }
                 ModelProvider.GEMINI -> { assertEquals("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent", wire.url); assertEquals("fake-test-key", wire.headers["x-goog-api-key"]) }
-                ModelProvider.ANTHROPIC -> { assertEquals("https://api.anthropic.com/v1/messages", wire.url); assertEquals("fake-test-key", wire.headers["x-api-key"]); assertEquals("2023-06-01", wire.headers["anthropic-version"]) }
+                ModelProvider.ANTHROPIC -> { assertEquals("https://api.anthropic.com/v1/messages", wire.url); assertEquals("Bearer fake-test-key", wire.headers["Authorization"]); assertFalse(wire.headers.containsKey("x-api-key")); assertEquals("2026-10-21", wire.headers["anthropic-version"]) }
             }
         }
     }
@@ -79,6 +79,16 @@ class ProviderCommunicationTest {
         failure(LlmFailureKind.REFUSAL) { ProviderProtocol.decode(ModelProvider.OPENAI, openai.toString()) }
         failure(LlmFailureKind.REFUSAL) { ProviderProtocol.decode(ModelProvider.GEMINI, """{"promptFeedback":{"blockReason":"SAFETY"}}""") }
         failure(LlmFailureKind.REFUSAL) { ProviderProtocol.decode(ModelProvider.ANTHROPIC, """{"stop_reason":"refusal"}""") }
+    }
+    @Test fun currentGeminiPolicyAndContinuationReasonsAreNotSuccessfulActions() {
+        for (reason in listOf("ESCALATION", "PUP_LIMITED_DISABLED", "MODEL_ARMOR", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION")) {
+            val raw = JSONObject(success(ModelProvider.GEMINI))
+            raw.getJSONArray("candidates").getJSONObject(0).put("finishReason", reason)
+            failure(LlmFailureKind.REFUSAL) { ProviderProtocol.decode(ModelProvider.GEMINI, raw.toString()) }
+        }
+        val raw = JSONObject(success(ModelProvider.GEMINI))
+        raw.getJSONArray("candidates").getJSONObject(0).put("finishReason", "CONTINUATION")
+        failure(LlmFailureKind.TRUNCATED) { ProviderProtocol.decode(ModelProvider.GEMINI, raw.toString()) }
     }
     @Test fun rejectsFencesTrailingObjectsEmptyAndToolCalls() {
         for (content in listOf("```json\n{}\n```", "{}{}", "[]", "", "{\"ok\":true")) failure(LlmFailureKind.INVALID_RESPONSE) { ProviderProtocol.decode(ModelProvider.OPENAI, success(ModelProvider.OPENAI, content)) }

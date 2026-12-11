@@ -65,6 +65,7 @@ internal object SpaceWidth { val reading = androidx.compose.ui.unit.Dp(760f) }
     val modelValid = UiPolicy.validModel(prefs.model, prefs.provider.name)
     val fallbackValid = UiPolicy.validModel(prefs.fallback, prefs.provider.name, optional = true)
     val budgetValid = UiPolicy.validBudget(prefs.turnBudget)
+    val outputValid = UiPolicy.validOutputBudget(prefs.maxOutputTokens)
     Text(stringResource(R.string.reasoning_intro), style = MaterialTheme.typography.bodyLarge)
     Column(verticalArrangement = Arrangement.spacedBy(Space.sm)) {
         SectionHeading(R.string.session_consent_title)
@@ -90,13 +91,23 @@ internal object SpaceWidth { val reading = androidx.compose.ui.unit.Dp(760f) }
         OutlinedTextField(prefs.fallback, { value -> model.preferences { it.copy(fallback = value.take(120)) } }, label = { Text(stringResource(R.string.fallback)) }, singleLine = true, enabled = enabled,
             isError = !fallbackValid, supportingText = { Text(stringResource(if (fallbackValid) R.string.fallback_hint else R.string.invalid_model_inline)) }, modifier = Modifier.fillMaxWidth())
     }
+    if (prefs.provider == ModelProvider.OPENAI) Column(Modifier.selectableGroup()) {
+        SectionHeading(R.string.openai_api_title)
+        Text(stringResource(R.string.openai_api_hint), style = MaterialTheme.typography.bodySmall)
+        OpenAiApi.entries.forEach { api -> ChoiceRow(stringResource(if (api == OpenAiApi.RESPONSES) R.string.openai_responses else R.string.openai_chat),
+            selected = prefs.openAiApi == api, enabled = enabled) { model.preferences { it.copy(openAiApi = api) } } }
+    }
+    OutlinedTextField(prefs.maxOutputTokens, { value -> model.preferences { it.copy(maxOutputTokens = value.take(6)) } },
+        label = { Text(stringResource(R.string.output_tokens)) }, singleLine = true, enabled = enabled, isError = !outputValid,
+        supportingText = { Text(stringResource(if (outputValid) R.string.output_tokens_hint else R.string.invalid_output_tokens)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
     Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
         SectionHeading(R.string.connection_check_title)
         Text(stringResource(R.string.connection_check_disclosure), style = MaterialTheme.typography.bodyMedium)
         val checking = ui.connectionCheck.phase == ConnectionCheckPhase.CHECKING
         val canCheck = enabled && ui.cloudConsent && ui.apiKey.isNotBlank() && !checking
-        OutlinedButton(onClick = { model.checkConnection() }, enabled = canCheck && modelValid) { Text(stringResource(R.string.test_primary_model)) }
-        if (prefs.fallback.isNotBlank()) OutlinedButton(onClick = { model.checkConnection(fallback = true) }, enabled = canCheck && fallbackValid) { Text(stringResource(R.string.test_fallback_model)) }
+        OutlinedButton(onClick = { model.checkConnection() }, enabled = canCheck && modelValid && outputValid) { Text(stringResource(R.string.test_primary_model)) }
+        if (prefs.fallback.isNotBlank()) OutlinedButton(onClick = { model.checkConnection(fallback = true) }, enabled = canCheck && fallbackValid && outputValid) { Text(stringResource(R.string.test_fallback_model)) }
         when (ui.connectionCheck.phase) {
             ConnectionCheckPhase.CHECKING -> {
                 LoadingState(stringResource(R.string.connection_check_running, ui.connectionCheck.model))

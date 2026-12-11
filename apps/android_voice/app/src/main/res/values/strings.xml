@@ -234,4 +234,11 @@
     <string name="connection_check_cancelled">Connection test cancelled. No further model is requested.</string>
     <string name="last_llm_primary">Last reasoning call: %1$s · %2$s · primary model</string>
     <string name="last_llm_fallback">Last reasoning call: %1$s · %2$s · fallback model</string>
+    <string name="openai_api_title">OpenAI API</string>
+    <string name="openai_responses">Responses</string>
+    <string name="openai_chat">Chat Completions</string>
+    <string name="openai_api_hint">Responses is the current primary OpenAI API. Keep Chat Completions for compatible existing configurations. Choose an API and JSON-capable model your account supports; no silent API switching.</string>
+    <string name="output_tokens">Maximum output tokens</string>
+    <string name="output_tokens_hint">256–65536 per call; the provider/model may require a lower limit. Reasoning can consume this budget. Larger values can increase cost and latency. Response size and network deadlines remain bounded.</string>
+    <string name="invalid_output_tokens">Enter a whole-number output budget from 256 to 65536.</string>
 </resources>

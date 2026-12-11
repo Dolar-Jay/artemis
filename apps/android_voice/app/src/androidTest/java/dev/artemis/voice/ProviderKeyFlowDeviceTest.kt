@@ -61,4 +61,23 @@ class ProviderKeyFlowDeviceTest {
         assertEquals(ConnectionCheckPhase.IDLE, model.state.value.connectionCheck.phase)
         model.key("")
     }
+    @Test fun apiAndOutputBudgetEditsInvalidateConnectionResultsAndRemainNonSecretPreferences() = onMain {
+        AppState.update { it.copy(running = false) }
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val model = AssistantViewModel(app)
+        val previous = model.state.value.preferences
+        model.checkConnection() // No consent: synchronous local failure, never a network call.
+        assertEquals(ConnectionCheckPhase.FAILED, model.state.value.connectionCheck.phase)
+        model.preferences { it.copy(openAiApi = if (it.openAiApi == OpenAiApi.RESPONSES) OpenAiApi.CHAT_COMPLETIONS else OpenAiApi.RESPONSES) }
+        assertEquals(ConnectionCheckPhase.IDLE, model.state.value.connectionCheck.phase)
+        model.checkConnection()
+        model.preferences { it.copy(maxOutputTokens = "8192") }
+        assertEquals(ConnectionCheckPhase.IDLE, model.state.value.connectionCheck.phase)
+        val recreated = AssistantViewModel(app)
+        assertEquals(model.state.value.preferences.openAiApi, recreated.state.value.preferences.openAiApi)
+        assertEquals("8192", recreated.state.value.preferences.maxOutputTokens)
+        assertEquals("", recreated.state.value.apiKey)
+        model.preferences { previous }
+    }
+
 }

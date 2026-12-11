@@ -1,9 +1,12 @@
 package dev.artemis.voice
 
 enum class ModelProvider { OPENAI, GEMINI, ANTHROPIC }
-data class ModelSettings(val provider: ModelProvider, val apiKey: String, val model: String, val fallbackModel: String = "") {
+enum class OpenAiApi { CHAT_COMPLETIONS, RESPONSES }
+data class ModelSettings(val provider: ModelProvider, val apiKey: String, val model: String, val fallbackModel: String = "",
+    val openAiApi: OpenAiApi = OpenAiApi.CHAT_COMPLETIONS, val maxOutputTokens: Int = 4096) {
     override fun toString(): String = "ModelSettings(provider=$provider, apiKey=<redacted>, model=$model, fallbackModel=$fallbackModel)"
     init {
+        require(maxOutputTokens in 256..65536) { "Output token limit must be between 256 and 65536. Provider/model limits may be lower." }
         require(apiKey.length in 1..4096 && apiKey.all { it.code in 33..126 }) { "Enter a provider key without spaces or line breaks." }
         require(UiPolicy.validModel(model, provider.name) && model == model.trim()) { "Invalid model ID for this provider." }
         require(UiPolicy.validModel(fallbackModel, provider.name, optional = true) && fallbackModel == fallbackModel.trim()) { "Invalid fallback model ID." }

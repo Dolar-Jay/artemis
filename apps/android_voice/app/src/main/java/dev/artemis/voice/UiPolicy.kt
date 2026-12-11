@@ -21,6 +21,7 @@ object UiPolicy {
         val pattern = if (provider == "GEMINI") "[A-Za-z0-9._-]{1,120}" else "[A-Za-z0-9._:/-]{1,120}"
         return Regex(pattern).matches(text)
     }
+    fun validOutputBudget(value: String): Boolean = value.toIntOrNull()?.let { it in 256..65536 } == true
     fun validBudget(value: String): Boolean = value.toIntOrNull()?.let { it >= 0 } == true
     fun matchesApp(label: String, packageName: String, query: String): Boolean {
         val terms = query.trim().split(Regex("\\s+")).filter { it.isNotBlank() }

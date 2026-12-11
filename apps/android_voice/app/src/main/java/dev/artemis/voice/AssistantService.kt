@@ -130,6 +130,7 @@ class AssistantService : AccessibilityService() {
         instruction: String, apiKey: String, model: String, packages: String, consent: Boolean,
         provider: ModelProvider = ModelProvider.OPENAI, profile: RunProfile = RunProfile.FLASH,
         maxTurns: Int = 0, keepHistory: Boolean = false, fallbackModel: String = "", vision: VisionOptions = VisionOptions(),
+        openAiApi: OpenAiApi = OpenAiApi.CHAT_COMPLETIONS, maxOutputTokens: Int = 4096,
     ) {
         if (task?.isCompleted == false) return
         control = RunControl()
@@ -148,7 +149,7 @@ class AssistantService : AccessibilityService() {
                     complete(local)
                 } else {
                     require(consent) { "Review and enable cloud observation consent first." }
-                    val settings = ModelSettings(provider, apiKey, model, fallbackModel)
+                    val settings = ModelSettings(provider, apiKey, model, fallbackModel, openAiApi, maxOutputTokens)
                     val allowed = ActionPolicy.packages(packages, packageName)
                     runAllowed = allowed
                     require(canNotify()) { "Enable app notifications and the task-control channel first." }
