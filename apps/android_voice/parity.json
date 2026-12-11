@@ -1,0 +1,632 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "351ca8422f7b5b54e80a9c1ce03a222e02415b6b",
+  "claim": "not_parity",
+  "canonical_tools": {
+    "click_sequence": {
+      "category": "REQUIRED_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "click": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "erase_one_char": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "focus_and_clear_text": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "input_text": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "long_press": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "manage_app": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Package-ID app launch implemented. Human-readable discovery and force-stop/reset/install semantics are not equivalent; force-stop explicitly blocked without shell privileges.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "open_link": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "press_key": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "swipe": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "wait_for_delay": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "wait_for_text": {
+      "category": "OPTIONAL_ACTIONS",
+      "status": "partial",
+      "note": "Canonical arguments and native execution implemented with Android-specific safety limits; full source/device/performance equivalence remains unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Protocol.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "get_ui_hierarchy": {
+      "category": "INTERNAL_ACTIONS",
+      "status": "partial",
+      "note": "Reduced native analogue only; original schemas and behavior are not preserved.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "observe_screen": {
+      "category": "INTERNAL_ACTIONS",
+      "status": "partial",
+      "note": "Reduced native analogue only; original schemas and behavior are not preserved.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "take_screenshot": {
+      "category": "INTERNAL_ACTIONS",
+      "status": "partial",
+      "note": "Opt-in Accessibility screenshot path now used during observation, with redaction/rate bounds/cancellation/secure-screen failures; original standalone tool/output/image storage contract not equivalent. Device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/ScreenVision.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "analyze_task_output": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "missing",
+      "note": "No native implementation of the original contract yet.",
+      "implementation": [],
+      "evidence": []
+    },
+    "append_note": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable per-run bounded scratchpad with exact-match updates and explicit errors. Original persisted scratchpad/tool result/UI surfaces are not equivalent; device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "ask_committee": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "missing",
+      "note": "No native implementation of the original contract yet.",
+      "implementation": [],
+      "evidence": []
+    },
+    "ask_diagnoser": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Real read-only provider call over current tree/OCR/optional image and event evidence; validates returned candidate indices. Does not implement original expert graph, tiering, log access or execution agents. No live-provider test.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt"
+      ],
+      "evidence": []
+    },
+    "ask_explorer": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Real read-only provider call over current tree/OCR/optional image and event evidence; validates returned candidate indices. Does not implement original expert graph, tiering, log access or execution agents. No live-provider test.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt"
+      ],
+      "evidence": []
+    },
+    "get_step_screenshot": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "missing",
+      "note": "No native implementation of the original contract yet.",
+      "implementation": [],
+      "evidence": []
+    },
+    "list_notes": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable per-run bounded scratchpad with exact-match updates and explicit errors. Original persisted scratchpad/tool result/UI surfaces are not equivalent; device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "manage_task": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "blocked",
+      "note": "Original ADB-shell/background-shell semantics require privileges unavailable to an ordinary APK.",
+      "implementation": [],
+      "evidence": []
+    },
+    "read_note": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable per-run bounded scratchpad with exact-match updates and explicit errors. Original persisted scratchpad/tool result/UI surfaces are not equivalent; device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "replay_steps": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable bounded per-run event recall with step/kind evidence and disclosed eviction; replay inspects records and never re-executes side effects. Original screenshot/ledger/range schema equivalence remains incomplete.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt"
+      ],
+      "evidence": []
+    },
+    "report_task_status": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Original completed/failed + explanation contract implemented; completed reports require an independent checker. Full original outcomes/settlement remain gaps.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "run_adb_command": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "blocked",
+      "note": "Original ADB-shell/background-shell semantics require privileges unavailable to an ordinary APK.",
+      "implementation": [],
+      "evidence": []
+    },
+    "save_note": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable per-run bounded scratchpad with exact-match updates and explicit errors. Original persisted scratchpad/tool result/UI surfaces are not equivalent; device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "search_history": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable bounded per-run event recall with step/kind evidence and disclosed eviction; replay inspects records and never re-executes side effects. Original screenshot/ledger/range schema equivalence remains incomplete.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt"
+      ],
+      "evidence": []
+    },
+    "update_note": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "partial",
+      "note": "Executable per-run bounded scratchpad with exact-match updates and explicit errors. Original persisted scratchpad/tool result/UI surfaces are not equivalent; device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "video_analyzer": {
+      "category": "BACKEND_INDEPENDENT_TOOLS",
+      "status": "missing",
+      "note": "No native implementation of the original contract yet.",
+      "implementation": [],
+      "evidence": []
+    }
+  },
+  "agents": {
+    "checker": {
+      "status": "partial",
+      "note": "Executable native role/preconditions implemented; NOT the complete original prompts, graph, defaults, memory or async contracts. Core tests passed; Android behavior/performance unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "diagnoser": {
+      "status": "partial",
+      "note": "Read-only native model consultation now wired through operator auxiliary tools; not original multi-agent graph/tiered prompts or tool-owning experts. No live-provider/device evidence.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt"
+      ],
+      "evidence": []
+    },
+    "explorer": {
+      "status": "partial",
+      "note": "Read-only native model consultation now wired through operator auxiliary tools; not original multi-agent graph/tiered prompts or tool-owning experts. No live-provider/device evidence.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/TaskWorkspace.kt"
+      ],
+      "evidence": []
+    },
+    "flash": {
+      "status": "partial",
+      "note": "Executable native role/preconditions implemented; NOT the complete original prompts, graph, defaults, memory or async contracts. Core tests passed; Android behavior/performance unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "history_analyzer": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    },
+    "image_processor": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    },
+    "log_analyzer": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    },
+    "object_detector": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    },
+    "operator": {
+      "status": "partial",
+      "note": "Executable native role/preconditions implemented; NOT the complete original prompts, graph, defaults, memory or async contracts. Core tests passed; Android behavior/performance unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "outputter": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    },
+    "planner": {
+      "status": "partial",
+      "note": "Executable native role/preconditions implemented; NOT the complete original prompts, graph, defaults, memory or async contracts. Core tests passed; Android behavior/performance unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "summarizer": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    },
+    "validator": {
+      "status": "partial",
+      "note": "Executable native role/preconditions implemented; NOT the complete original prompts, graph, defaults, memory or async contracts. Core tests passed; Android behavior/performance unverified.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/Protocol.kt"
+      ],
+      "evidence": []
+    },
+    "video_analyzer": {
+      "status": "missing",
+      "note": "Native behavior not implemented.",
+      "implementation": [],
+      "evidence": []
+    }
+  },
+  "recommendations": {
+    "offline_stt": {
+      "status": "partial",
+      "note": "Explicit system on-device recognizer; no bundled/provisioned model; device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Voice.kt"
+      ],
+      "evidence": []
+    },
+    "offline_tts": {
+      "status": "partial",
+      "note": "Installed non-network voice selection; language/device tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Voice.kt"
+      ],
+      "evidence": []
+    },
+    "voice_languages": {
+      "status": "missing",
+      "note": "English/Hindi/Gujarati language requirements and provisioning not finalized.",
+      "implementation": [],
+      "evidence": []
+    },
+    "push_to_talk": {
+      "status": "partial",
+      "note": "Native source exists; microphone/lifecycle tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/Voice.kt"
+      ],
+      "evidence": []
+    },
+    "optional_wake_word": {
+      "status": "missing",
+      "note": "Optional later capability; continuous-microphone privacy/battery review required.",
+      "implementation": [],
+      "evidence": []
+    },
+    "local_command_router": {
+      "status": "partial",
+      "note": "Battery/Settings/Stop run independently from accessibility; Home/Back use accessibility. English command vocabulary only.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LocalCommands.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt"
+      ],
+      "evidence": []
+    },
+    "direct_api_intent_fast_paths": {
+      "status": "partial",
+      "note": "Activity routes battery API and Settings intent without unnecessary permissions; broader direct-command capability routing remains incomplete.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LocalCommands.kt",
+        "app/src/main/java/dev/artemis/voice/MainActivity.kt"
+      ],
+      "evidence": []
+    },
+    "offline_ocr": {
+      "status": "partial",
+      "note": "Standalone Tesseract4Android 4.9.0 adapter plus pinned bundled English/Hindi/Gujarati fast models, runtime SHA256 checks and cancellation. Model integrity tested, but native ABI/recognition quality/speed not device-tested.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LocalOcr.kt",
+        "app/src/main/java/dev/artemis/voice/ScreenVision.kt"
+      ],
+      "evidence": []
+    },
+    "screenshots_and_visual_reasoning": {
+      "status": "partial",
+      "note": "Opt-in local capture, input/foreign-window redaction, optional independent image upload, and actual OpenAI/Gemini/Anthropic image payload construction. Fresh-image comparison before visual coordinate dispatch; no live-provider or device validation.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/ScreenVision.kt",
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/AndroidActions.kt"
+      ],
+      "evidence": []
+    },
+    "screen_recording_and_video": {
+      "status": "missing",
+      "note": "Native consent/recording/timeline/analysis pipeline missing.",
+      "implementation": [],
+      "evidence": []
+    },
+    "local_task_state_machine": {
+      "status": "partial",
+      "note": "Cooperative pause/resume, guidance revisions that discard stale decisions/checks, live phases/evidence, planner/checker/repair/cancel/budgets implemented. Original lifecycle queue/async graph/awake policy still incomplete.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/RunControl.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt",
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "local_queue_and_device_exclusivity": {
+      "status": "partial",
+      "note": "One active task retained until cancelled-task cleanup completes; no durable multi-task queue or full source ownership contract.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "sensitive_action_confirmation": {
+      "status": "partial",
+      "note": "Approval for every model action; no complete enforced semantic risk policy.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "persistent_stop_control": {
+      "status": "partial",
+      "note": "Task notification and app Stop, cancellation gates, cancellable HTTP requests and between-stroke cancellation implemented. An already-dispatched Android stroke can finish. Real device latency/revocation tests pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "prompt_injection_boundaries": {
+      "status": "partial",
+      "note": "Prompt separation plus action allowlist; not complete semantic enforcement.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt"
+      ],
+      "evidence": []
+    },
+    "privacy_filtering_and_consent": {
+      "status": "partial",
+      "note": "Session cloud consent; separate screenshot/OCR/image-upload choices; own/password/editable subtrees excluded, known input and foreign windows masked before OCR/upload. Custom-drawn secrets and other personal labels may remain; security/device audit pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/ScreenVision.kt",
+        "app/src/main/java/dev/artemis/voice/AssistantService.kt",
+        "app/src/main/java/dev/artemis/voice/AssistantViewModel.kt"
+      ],
+      "evidence": []
+    },
+    "production_credentials": {
+      "status": "missing",
+      "note": "User test key in process memory only; no production credential service.",
+      "implementation": [],
+      "evidence": []
+    },
+    "local_storage_room_and_files": {
+      "status": "partial",
+      "note": "Opt-in SQLite sessions/events, action intent before side effects, immutable terminal outcomes, interrupted-run recovery. Full original images/media/trace schema not yet ported.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/HistoryStore.kt"
+      ],
+      "evidence": []
+    },
+    "history_replay_export_delete_retention": {
+      "status": "partial",
+      "note": "Recorded-step inspection, streaming SAF JSON export, confirmed history deletion implemented. Media replay, selective retention and automatic expiration missing.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/HistoryStore.kt",
+        "app/src/main/java/dev/artemis/voice/MainActivity.kt"
+      ],
+      "evidence": []
+    },
+    "material_adaptive_accessible_ui": {
+      "status": "partial",
+      "note": "Corrective Material skill pass: persistent non-scrolling Stop, focused settings pages, radio/switch/consent semantics, inline form errors, complete light/dark tokens, large-text-aware navigation/panes, searchable lazy picker/history, disclosure records and failure/retry states. Eight real policy/contrast checks pass. Compose interaction tests authored but unrun; full build, rendered/TalkBack/RTL/large-font audits remain open.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/MainActivity.kt",
+        "app/src/main/java/dev/artemis/voice/ArtemisTheme.kt",
+        "app/src/main/java/dev/artemis/voice/UiPolicy.kt",
+        "app/src/main/java/dev/artemis/voice/UiComponents.kt",
+        "app/src/main/java/dev/artemis/voice/AssistantScreens.kt",
+        "app/src/main/java/dev/artemis/voice/SettingsScreens.kt",
+        "app/src/main/java/dev/artemis/voice/HistoryScreens.kt",
+        "app/src/main/java/dev/artemis/voice/AppPicker.kt",
+        "app/src/main/java/dev/artemis/voice/AssistantViewModel.kt"
+      ],
+      "evidence": [
+        "core-checks/UiContractChecks.kt",
+        "UI_REVIEW.md"
+      ]
+    },
+    "capability_negotiation": {
+      "status": "missing",
+      "note": "No full per-device permission/capability manifest.",
+      "implementation": [],
+      "evidence": []
+    },
+    "device_and_fault_tests": {
+      "status": "missing",
+      "note": "No recorded Android-device test results.",
+      "implementation": [],
+      "evidence": []
+    },
+    "performance_and_battery_benchmarks": {
+      "status": "missing",
+      "note": "No paired reference/native measurements or accepted tolerances.",
+      "implementation": [],
+      "evidence": []
+    },
+    "distribution_policy_review": {
+      "status": "missing",
+      "note": "Distribution model and current policy compliance unresolved.",
+      "implementation": [],
+      "evidence": []
+    },
+    "just_in_time_permission_flow": {
+      "status": "partial",
+      "note": "Task-first local route, session consent/key, accessibility disclosure and notification gates; Dictate-only microphone prompt; explicit Run after permission changes. Capture uses Accessibility capability, not hidden MediaProjection. Language provisioning/fault-device coverage incomplete.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/MainActivity.kt",
+        "app/src/main/java/dev/artemis/voice/AssistantViewModel.kt",
+        "app/src/main/java/dev/artemis/voice/AgentEngine.kt"
+      ],
+      "evidence": []
+    },
+    "no_extra_runtime_backend_or_tracking": {
+      "status": "partial",
+      "note": "App-owned networking is limited to fixed model-provider endpoints. No analytics/user-flow SDK or remote automation backend; standalone native OCR and bundled models need no online model-fetch service. Resolved dependency and device-egress audit still pending.",
+      "implementation": [
+        "app/src/main/java/dev/artemis/voice/LlmClient.kt",
+        "app/src/main/java/dev/artemis/voice/LocalOcr.kt"
+      ],
+      "evidence": []
+    }
+  }
+}

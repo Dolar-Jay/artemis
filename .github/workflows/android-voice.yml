@@ -1,0 +1,71 @@
+name: Android voice native contracts and build
+
+on:
+  push:
+    paths:
+      - 'apps/android_voice/**'
+      - 'artemis/mcp/action_manifest.py'
+      - 'artemis/mcp/action_specs.py'
+      - 'artemis/agents/**'
+      - '.github/workflows/android-voice.yml'
+  pull_request:
+    paths:
+      - 'apps/android_voice/**'
+      - 'artemis/mcp/action_manifest.py'
+      - 'artemis/mcp/action_specs.py'
+      - 'artemis/agents/**'
+      - '.github/workflows/android-voice.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python apps/android_voice/tools/check_parity.py
+      - run: python apps/android_voice/tools/generate_action_catalog.py --check
+      - run: python -m unittest discover -s apps/android_voice/tools -p 'test_*.py' -v
+
+  core-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/kotlin" --ignore-scripts --no-audit --no-fund kotlin-compiler@2.1.20
+      - name: Execute production Kotlin engine contracts
+        run: KOTLIN_HOME="$RUNNER_TEMP/kotlin/node_modules/kotlin-compiler" apps/android_voice/tools/run_core_checks.sh
+
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/android_voice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      - name: JVM protocol tests, Android lint, and debug APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-voice-debug
+          path: apps/android_voice/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
