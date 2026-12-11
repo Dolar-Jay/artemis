@@ -60,7 +60,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - name: Install Android 35 SDK and build tools
+        uses: android-actions/setup-android@v3
+        with:
+          # Override the action's obsolete default: "tools platform-tools".
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: JVM protocol tests, Android lint, and debug APK
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
