@@ -16,7 +16,9 @@ promise that every future task or model feature will work.
 ## In-app flow
 
 1. Open **Settings → Reasoning**. Select a provider, enter that provider's API key and enter an
-   accessible model ID. The fallback field is optional and belongs to the **same provider/key**.
+   accessible model ID. For OpenAI choose Responses or Chat Completions; existing configurations
+   stay on Chat Completions until explicitly changed. Set the maximum output-token budget
+   (default 4096, application bounds 256–65536; model limits may be lower). The fallback field is optional and belongs to the **same provider/key**.
    Keys are masked by default and can be explicitly revealed. Do not paste keys into chat,
    source code, screenshots, tickets or test fixtures.
 2. Review and enable session cloud consent. It permits online task/observation processing;
@@ -27,7 +29,7 @@ promise that every future task or model feature will work.
    that this may be billable. The probe sends a fixed synthetic JSON prompt, not the current
    task, screen, image, microphone data or history. It requires an actual `{ "ok": true }` result.
    A primary test never silently switches to fallback and conceals a bad configuration.
-4. Cancel an in-progress check with its Cancel button. Changing provider/key/model/fallback/
+4. Cancel an in-progress check with its Cancel button. Changing provider/key/model/fallback/API/output-budget/
    consent cancels it and invalidates stale results. Starting a task cancels a pending test.
    A test does not request Accessibility or notification access; those are task permissions.
 5. Start a safe test task. The existing consent/key/accessibility/notification preflight still
@@ -45,14 +47,15 @@ is disabled in the app manifest. No API key is included in URL query parameters 
 
 | Adapter | Endpoint | Authentication | Request / accepted completion |
 | --- | --- | --- | --- |
-| OpenAI | `https://api.openai.com/v1/chat/completions` | `Authorization: Bearer …` | System + user messages; JSON-object mode, `store=false`, `max_completion_tokens=4096`; accepts only `finish_reason=stop`, without refusal/tool calls. Does not force temperature on reasoning models. |
-| Gemini | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `x-goog-api-key` header | `systemInstruction`, user parts, JSON MIME output, `maxOutputTokens=4096`; accepts only `finishReason=STOP`, no prompt safety block. Thought parts are not interpreted as actions. |
-| Anthropic | `https://api.anthropic.com/v1/messages` | `x-api-key`, `anthropic-version: 2023-06-01` | Separate system text, typed user text/image blocks, `max_tokens=4096`; accepts only `stop_reason=end_turn`. Thinking blocks are not interpreted as actions. |
+| OpenAI | `https://api.openai.com/v1/chat/completions` | `Authorization: Bearer …` | System + user messages; JSON-object mode, `store=false`, `max_completion_tokens` (default 4096); accepts only `finish_reason=stop`, without refusal/tool calls. Does not force temperature on reasoning models. |
+| Gemini | `https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | `x-goog-api-key` header | `systemInstruction`, user parts, JSON MIME output, `maxOutputTokens` (default 4096); accepts only `finishReason=STOP`, no prompt safety block. Thought parts are not interpreted as actions. |
+| OpenAI Responses (selectable) | `https://api.openai.com/v1/responses` | `Authorization: Bearer …` | Instructions + typed input text/images; JSON format under `text.format`, `store=false`, configurable `max_output_tokens`; completed assistant messages only; reasoning items ignored, no hosted tools. |
+| Anthropic | `https://api.anthropic.com/v1/messages` | `Authorization: Bearer …`, `anthropic-version: 2026-10-21` | Separate system text, typed user text/image blocks, `max_tokens` (default 4096); accepts only `stop_reason=end_turn`. Thinking blocks are not interpreted as actions. |
 
 All adapters implement their own JPEG envelope. Model IDs are validated before URL construction.
 These are particular supported API families, **not support for every model a provider sells**:
-OpenAI Responses-only models, model-specific parameter requirements, unsupported JSON/image modes,
-and other APIs need separate support. A rejected request surfaces a safe error instead of claiming
+Model-specific parameter requirements, models without JSON-object mode, unsupported JSON/image
+modes, tool-only/realtime models and other APIs need separate support. A rejected request surfaces a safe error instead of claiming
 success or silently changing the requested API. Provider default model IDs can age out.
 
 Both the response envelope and embedded result must be strict JSON objects: no Markdown, trailing
@@ -117,6 +120,16 @@ The standalone `tools/run_core_checks.sh` needs Kotlin 2.1.20 and Java 17, not A
 GitHub Actions runs JVM tests, lint, both APK builds and core/inventory checks. See the PR/checks
 for the exact tested commit and result; device tests and authenticated provider checks remain
 separate gates. No native performance/parity percentage is established by these checks.
+
+## Current API audit correction
+
+The follow-up [current API review](LATEST_API_REVIEW.md) found that the previous review had not
+checked Anthropic's default version constant/client auth implementation or Gemini's full finish enum.
+The current implementation aligns Anthropic with the upstream 2026-10-21/Bearer contract and handles
+Gemini's additional policy blocks/continuation. The older 2023-06-01 + x-api-key header combination
+is no longer what this adapter emits; no claim is made about that old contract's server support.
+OpenAI Responses is now separately selectable, rather than calling Chat Completions full latest-API
+coverage. JSON-object mode is supported, but provider-enforced per-role JSON schemas are still a gap.
 
 ## Public source contract review
 
