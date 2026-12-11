@@ -19,6 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -190,7 +191,7 @@ private fun AssistantApp(model: AssistantViewModel, voice: OfflineVoice, speaker
 
 @Composable internal fun DestinationIcon(destination: Destination) {
     Icon(when (destination) { Destination.ASSISTANT -> Icons.Default.Home; Destination.TASK -> Icons.Default.PlayArrow
-        Destination.HISTORY -> Icons.Default.List; Destination.SETTINGS -> Icons.Default.Settings }, null)
+        Destination.HISTORY -> Icons.AutoMirrored.Filled.List; Destination.SETTINGS -> Icons.Default.Settings }, null)
 }
 
 @Composable internal fun TaskControlBar(task: AssistantState, showViewTask: Boolean, onPause: () -> Unit, onStop: () -> Unit, onViewTask: () -> Unit) {

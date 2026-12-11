@@ -92,7 +92,6 @@ class ScreenVision(private val service: AssistantService, private val options: V
         return bounds
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private suspend fun screenshot(): Bitmap = suspendCancellableCoroutine { continuation ->
         service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor, object : AccessibilityService.TakeScreenshotCallback {
             override fun onSuccess(result: AccessibilityService.ScreenshotResult) {
@@ -101,7 +100,7 @@ class ScreenVision(private val service: AssistantService, private val options: V
                 try {
                     wrapped = Bitmap.wrapHardwareBuffer(buffer, result.colorSpace) ?: error("Unable to decode screenshot.")
                     val copy = wrapped.copy(Bitmap.Config.ARGB_8888, true) ?: error("Unable to copy screenshot.")
-                    continuation.resume(copy, onCancellation = { copy.recycle() })
+                    continuation.resume(copy, onCancellation = { _, bitmap, _ -> bitmap.recycle() })
                 } catch (error: Exception) { if (continuation.isActive) continuation.resumeWithException(error) }
                 finally { wrapped?.recycle(); buffer.close() }
             }

@@ -47,7 +47,6 @@ import androidx.compose.ui.text.input.VisualTransformation
                             Text(stringResource(R.string.capability_body), style = MaterialTheme.typography.bodyLarge)
                             Information(stringResource(R.string.experimental_notice))
                         }
-                        null -> Unit
                     }
                 } }
             }
