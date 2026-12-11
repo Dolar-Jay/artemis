@@ -31,7 +31,6 @@ class LlmFailure(val provider: ModelProvider, val kind: LlmFailureKind, val stat
 ) {
     val canFallback: Boolean get() = kind in setOf(LlmFailureKind.MODEL_UNAVAILABLE, LlmFailureKind.RATE_LIMIT, LlmFailureKind.SERVER,
         LlmFailureKind.NETWORK, LlmFailureKind.TIMEOUT, LlmFailureKind.TRUNCATED, LlmFailureKind.INVALID_RESPONSE)
-    val terminal: Boolean get() = !canFallback
 }
 
 data class LlmCallInfo(val provider: ModelProvider, val model: String, val fallbackUsed: Boolean, val elapsedMs: Long)

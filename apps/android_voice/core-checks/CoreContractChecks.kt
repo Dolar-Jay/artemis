@@ -285,6 +285,20 @@ object CoreContractChecks {
             check(fake.engine().run("read example").succeeded && fake.executions == 0)
             check(fake.feedback.any { it?.contains("Malformed model output") == true })
         }
+        test("exhausted provider exchanges do not multiply retries in the engine") {
+            for (kind in LlmFailureKind.entries) {
+                val fake = Fake(screen)
+                var calls = 0
+                val model = object : ModelGateway by fake {
+                    override suspend fun decide(goal: String, observation: Observation, plan: TaskPlan?, history: List<StepEvent>, feedback: String?): AgentAction {
+                        calls++
+                        throw LlmFailure(ModelProvider.OPENAI, kind)
+                    }
+                }
+                val result = AgentEngine(model, fake, ApprovalGate {}, fake, allowed).run("read example")
+                check(!result.succeeded && calls == 1 && fake.executions == 0)
+            }
+        }
         test("action intent is journaled before the device side effect") {
             val fake = Fake(screen)
             fake.actions += action("click", mapOf("target" to 1))

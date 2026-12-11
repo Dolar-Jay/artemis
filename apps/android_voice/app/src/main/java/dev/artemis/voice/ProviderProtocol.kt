@@ -90,7 +90,7 @@ internal object ProviderProtocol {
                 val candidate = root.getJSONArray("candidates").getJSONObject(0)
                 val reason = candidate.getString("finishReason")
                 if (reason == "MAX_TOKENS") throw LlmFailure(provider, LlmFailureKind.TRUNCATED)
-                if (reason in setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY")) throw LlmFailure(provider, LlmFailureKind.REFUSAL)
+                if (reason in setOf("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION")) throw LlmFailure(provider, LlmFailureKind.REFUSAL)
                 require(reason == "STOP")
                 val parts = candidate.getJSONObject("content").getJSONArray("parts")
                 buildString { for (index in 0 until parts.length()) {
@@ -120,21 +120,5 @@ internal object ProviderProtocol {
 
     private fun strictString(json: JSONObject, key: String): String = json.get(key).also { require(it is String) } as String
 
-    /** Reject code fences, trailing completions, arrays, and incomplete objects before schema parsing. */
-    private fun objectOnly(raw: String): JSONObject {
-        val value = raw.trim()
-        require(value.startsWith('{') && value.endsWith('}'))
-        var depth = 0; var quoted = false; var escaped = false
-        value.forEachIndexed { index, char ->
-            if (quoted) {
-                if (escaped) escaped = false else if (char == '\\') escaped = true else if (char == '"') quoted = false
-            } else when (char) {
-                '"' -> quoted = true
-                '{', '[' -> depth++
-                '}', ']' -> { depth--; require(depth >= 0 && (depth != 0 || index == value.lastIndex)) }
-            }
-        }
-        require(depth == 0 && !quoted)
-        return JSONObject(value)
-    }
+    private fun objectOnly(raw: String): JSONObject = StrictJson.objectOnly(raw)
 }

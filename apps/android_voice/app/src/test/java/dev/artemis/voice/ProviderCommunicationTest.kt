@@ -85,6 +85,18 @@ class ProviderCommunicationTest {
         val tool = JSONObject(success(ModelProvider.OPENAI)); tool.getJSONArray("choices").getJSONObject(0).put("finish_reason", "tool_calls")
         failure(LlmFailureKind.INVALID_RESPONSE) { ProviderProtocol.decode(ModelProvider.OPENAI, tool.toString()) }
     }
+    @Test fun rejectsLenientJsonExtensionsDuplicateKeysAndExcessiveNesting() {
+        val invalid = listOf("{'ok':true}", "{ok:true}", "{\"ok\":true,}", "{\"a\":[1,]}",
+            "{\"ok\":true,\"ok\":false}", "{\"ok\":true,\"\\u006fk\":false}", "{\"a\":NaN}",
+            "{\"a\":01}", "{\"a\":+1}", "{\"a\":.5}", "{\"a\":1.}", "{\"a\":1e}",
+            "{\"a\":true/*comment*/}", "{\"a\":\"line\nfeed\"}", "{\"a\":\"\\q\"}",
+            "{\"a\":" + "[".repeat(65) + "0" + "]".repeat(65) + "}")
+        for (content in invalid) failure(LlmFailureKind.INVALID_RESPONSE) {
+            ProviderProtocol.decode(ModelProvider.OPENAI, success(ModelProvider.OPENAI, content))
+        }
+        assertTrue(ProviderProtocol.decode(ModelProvider.OPENAI,
+            success(ModelProvider.OPENAI, "{\"ok\":true,\"nested\":[null,-1.2e+3,{},[false]],\"escape\":\"\\u0041\\n\\\\\"}")).getBoolean("ok"))
+    }
     @Test fun httpFailuresAreClassifiedWithoutProviderBody() {
         for (status in listOf(400, 401, 403, 302)) assertFalse(ProviderProtocol.httpFailure(ModelProvider.OPENAI, status).canFallback)
         for (status in listOf(404, 408, 429, 500, 503, 529)) assertTrue(ProviderProtocol.httpFailure(ModelProvider.OPENAI, status).canFallback)

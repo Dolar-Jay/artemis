@@ -1,6 +1,8 @@
 package dev.artemis.voice
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -27,13 +29,13 @@ internal class ProviderClient(
             currentCoroutineContext().ensureActive()
             if (index > 0) { backoff(waitMs); currentCoroutineContext().ensureActive() }
             // Encode before the network try: local invalid input must not trigger paid fallback calls.
-            val wire = ProviderProtocol.encode(settings.copy(model = model), system, task, images)
+            val wire = withContext(Dispatchers.Default) { ProviderProtocol.encode(settings.copy(model = model), system, task, images) }
             try {
                 val reply = transport.execute(wire)
                 currentCoroutineContext().ensureActive()
                 waitMs = reply.retryAfterSeconds?.coerceIn(0L, 5L)?.times(1000) ?: 500L
                 if (reply.code !in 200..299) throw ProviderProtocol.httpFailure(settings.provider, reply.code)
-                val json = ProviderProtocol.decode(settings.provider, reply.body)
+                val json = withContext(Dispatchers.Default) { ProviderProtocol.decode(settings.provider, reply.body) }
                 currentCoroutineContext().ensureActive()
                 return ProviderReply(json, LlmCallInfo(settings.provider, model, index > 0, (System.nanoTime() - started) / 1_000_000))
             } catch (cancelled: CancellationException) { throw cancelled }

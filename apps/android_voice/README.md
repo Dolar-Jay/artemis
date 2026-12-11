@@ -144,5 +144,6 @@ to session history. OCR text can be sent as task evidence and saved when history
 redacted-image byte comparison rejects changed visual-coordinate screens after approval; this is
 conservative and can reject harmless animation. It is not a semantic visual-stability detector.
 
-The visual/image provider adapters and Compose screens have not passed a full Android build here.
+For provider protocols, user-key entry, optional fallback, cancellation, tests and live-check limits,
+see [LLM verification](LLM_VERIFICATION.md). A built APK does not establish on-device image compatibility.
 See [IMPLEMENTATION_NOTES.md](IMPLEMENTATION_NOTES.md) for the Material workflow and verification gates.
