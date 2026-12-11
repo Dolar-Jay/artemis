@@ -1,8 +1,12 @@
 package dev.artemis.voice
 
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
+import okhttp3.Call
+import okhttp3.EventListener
 import okhttp3.OkHttpClient
+import okio.Buffer
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.SocketPolicy
@@ -37,11 +41,42 @@ class ProviderHttpTransportTest {
         val server = MockWebServer(); server.start()
         try {
             server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+            val cancelled = CompletableDeferred<Unit>(); val failed = CompletableDeferred<Unit>()
+            val client = OkHttpClient.Builder().eventListener(object : EventListener() {
+                override fun canceled(call: Call) { cancelled.complete(Unit) }
+                override fun callFailed(call: Call, ioe: IOException) { failed.complete(Unit) }
+            }).build()
             var completed = false
-            val job = launch(Dispatchers.Default) { OkHttpProviderTransport().execute(wire(server)); completed = true }
+            val job = launch(Dispatchers.Default) { OkHttpProviderTransport(client).execute(wire(server)); completed = true }
             assertNotNull(server.takeRequest(3, TimeUnit.SECONDS))
-            withTimeout(2000) { job.cancelAndJoin() }
+            withTimeout(2000) { job.cancelAndJoin(); cancelled.await(); failed.await() }
             assertFalse(completed); assertEquals(1, server.requestCount)
+        } finally { server.shutdown() }
+    }
+    @Test(timeout = 10000) fun cancellationWhileReadingBodyCancelsTheActualSocketCall() = runBlocking {
+        val server = MockWebServer(); server.start()
+        try {
+            server.enqueue(MockResponse().setBody("{\"ok\":true}").setBodyDelay(5, TimeUnit.SECONDS))
+            val headers = CompletableDeferred<Unit>(); val cancelled = CompletableDeferred<Unit>(); val failed = CompletableDeferred<Unit>()
+            val client = OkHttpClient.Builder().eventListener(object : EventListener() {
+                override fun responseHeadersEnd(call: Call, response: okhttp3.Response) { headers.complete(Unit) }
+                override fun canceled(call: Call) { cancelled.complete(Unit) }
+                override fun callFailed(call: Call, ioe: IOException) { failed.complete(Unit) }
+            }).build()
+            val job = launch(Dispatchers.Default) { OkHttpProviderTransport(client).execute(wire(server)); fail("Cancelled body must not return") }
+            withTimeout(3000) { headers.await() }
+            withTimeout(2000) { job.cancelAndJoin(); cancelled.await(); failed.await() }
+        } finally { server.shutdown() }
+    }
+    @Test(timeout = 10000) fun declaredOversizeAndMalformedUtf8NeverReachTheDecoder() = runBlocking {
+        val server = MockWebServer(); server.start()
+        try {
+            server.enqueue(MockResponse().setBody("x").setHeader("Content-Length", ProviderProtocol.MAX_RESPONSE_BYTES + 1))
+            try { OkHttpProviderTransport().execute(wire(server)); fail("Expected size failure") }
+            catch (error: LlmFailure) { assertEquals(LlmFailureKind.RESPONSE_LIMIT, error.kind) }
+            server.enqueue(MockResponse().setBody(Buffer().write(byteArrayOf(0xc3.toByte(), 0x28))))
+            try { OkHttpProviderTransport().execute(wire(server)); fail("Expected invalid UTF-8") }
+            catch (error: LlmFailure) { assertEquals(LlmFailureKind.INVALID_RESPONSE, error.kind) }
         } finally { server.shutdown() }
     }
     @Test(timeout = 10000) fun callDeadlineProducesSanitizedTimeout() = runBlocking {
