@@ -67,7 +67,44 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
       - name: JVM protocol tests, Android lint, and debug APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+        shell: bash
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/android-verification.log"
+      - name: Publish actionable verification diagnostics
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+          def annotation(level, title, message):
+              safe = str(message).replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+              print(f'::{level} title={title}::{safe}')
+          reports = list(Path('app/build/test-results').rglob('TEST-*.xml'))
+          tests = failures = errors = skipped = 0
+          for path in reports:
+              root = ET.parse(path).getroot()
+              tests += int(root.get('tests', 0)); failures += int(root.get('failures', 0))
+              errors += int(root.get('errors', 0)); skipped += int(root.get('skipped', 0))
+              for case in root.iter('testcase'):
+                  for result in list(case.findall('failure')) + list(case.findall('error')):
+                      annotation('error', f"{case.get('classname')}.{case.get('name')}", (result.text or result.get('message', 'Test failed'))[:6000])
+          if reports:
+              annotation('notice', 'Android JVM test totals', f'{tests} tests; {failures} failures; {errors} errors; {skipped} skipped')
+          log = Path(os.environ['RUNNER_TEMP']) / 'android-verification.log'
+          if log.exists():
+              lines = log.read_text(errors='replace').splitlines()
+              if any('BUILD FAILED' in line or 'FAILURE:' in line for line in lines):
+                  annotation('error', 'Gradle verification diagnostics', '\n'.join(lines[-140:])[-14000:])
+          PYTHON
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-verification-reports
+          path: |
+            apps/android_voice/app/build/test-results/
+            apps/android_voice/app/build/reports/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: android-voice-debug
