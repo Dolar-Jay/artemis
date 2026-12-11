@@ -32,6 +32,14 @@ Video, complete expert graphs, original memory compression, full provider routin
 original lifecycle semantics and whole-engine behavioral parity remain unfinished. Basic screenshot/OCR,
 read-only experts and cooperative pause/resume now have real code, but are not device-validated equivalents.
 
+## Release installer and Play Protect
+
+For an owner-signed, non-debuggable installer use the separate release workflow described in
+[RELEASE.md](RELEASE.md). It requires a stable private signing key configured by the owner and
+verifies the signer before publishing a prerelease APK, checksum and source metadata. Debug CI
+artifacts are not release installers. **Release signing does not guarantee Play Protect acceptance**;
+the app retains its declared accessibility capabilities. Do not disable device protection to install.
+
 ## Build the Android app
 
 Requirements: JDK 17, full Android SDK platform 35/build tools, and access to Gradle/Google Maven and the restricted Tesseract4Android JitPack dependency repository.
@@ -47,7 +55,8 @@ cd apps/android_voice
 Windows: use `gradlew.bat`. APK: `app/build/outputs/apk/debug/app-debug.apk` (ignored by Git).
 The wrapper pins Gradle 8.11.1. Dependency versions are a pinned baseline, not a newest-release claim.
 `.github/workflows/android-voice.yml` defines core checks, full Android build/lint/JVM tests and test-APK
-compilation; it has not been run remotely in this session.
+compilation, plus release lint/build and disposable-key signing verification. Exact results are
+attached to each tested commit in the pull request.
 
 ## Checks actually run in this workspace
 

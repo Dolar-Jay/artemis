@@ -8,6 +8,7 @@ on:
       - 'artemis/mcp/action_specs.py'
       - 'artemis/agents/**'
       - '.github/workflows/android-voice.yml'
+      - '.github/workflows/android-release.yml'
   pull_request:
     paths:
       - 'apps/android_voice/**'
@@ -15,6 +16,7 @@ on:
       - 'artemis/mcp/action_specs.py'
       - 'artemis/agents/**'
       - '.github/workflows/android-voice.yml'
+      - '.github/workflows/android-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -66,9 +68,39 @@ jobs:
           # Override the action's obsolete default: "tools platform-tools".
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: gradle/actions/setup-gradle@v4
-      - name: JVM protocol tests, Android lint, and debug APK
+      - name: JVM tests, debug and release lint, and APK builds
         shell: bash
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest 2>&1 | tee "$RUNNER_TEMP/android-verification.log"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease 2>&1 | tee "$RUNNER_TEMP/android-verification.log"
+      - name: Exercise release signing and installer verification with a disposable CI key
+        shell: bash
+        env:
+          ANDROID_RELEASE_STORE_FILE: ${{ runner.temp }}/artemis-ci-only.p12
+          ANDROID_RELEASE_STORE_PASSWORD: disposable-ci-password
+          ANDROID_RELEASE_KEY_ALIAS: ci-verification-only
+          ANDROID_RELEASE_KEY_PASSWORD: disposable-ci-password
+        run: |
+          # This identity is for verification only. Neither its key nor its APK is distributed.
+          keytool -genkeypair -noprompt -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 2 \
+            -dname "CN=CI verification only" -alias "$ANDROID_RELEASE_KEY_ALIAS" \
+            -keystore "$ANDROID_RELEASE_STORE_FILE" \
+            -storepass:env ANDROID_RELEASE_STORE_PASSWORD -keypass:env ANDROID_RELEASE_KEY_PASSWORD
+          ./gradlew --no-daemon --no-configuration-cache -PartemisRequireReleaseSigning=true :app:assembleRelease 2>&1 | tee -a "$RUNNER_TEMP/android-verification.log"
+          keytool -exportcert -alias "$ANDROID_RELEASE_KEY_ALIAS" -keystore "$ANDROID_RELEASE_STORE_FILE" \
+            -storepass:env ANDROID_RELEASE_STORE_PASSWORD -file "$RUNNER_TEMP/ci-certificate.der"
+          CERT="$(sha256sum "$RUNNER_TEMP/ci-certificate.der" | cut -d' ' -f1)"
+          python tools/verify_release_apk.py --apk app/build/outputs/apk/release/app-release.apk \
+            --build-tools "$ANDROID_HOME/build-tools/35.0.0" --expected-cert-sha256 "$CERT" \
+            --version-code 2 --version-name 0.1.1 --commit "$GITHUB_SHA"
+          if python tools/verify_release_apk.py --apk app/build/outputs/apk/debug/app-debug.apk \
+            --build-tools "$ANDROID_HOME/build-tools/35.0.0" --expected-cert-sha256 "$CERT" \
+            --version-code 2 --version-name 0.1.1 --commit "$GITHUB_SHA" 2>"$RUNNER_TEMP/rejected-debug-installer.log"; then
+            echo 'Release verifier incorrectly accepted a debug APK.' >&2
+            exit 1
+          fi
+          echo 'Correctly rejected the debug APK as a release installer.'
+      - name: Remove disposable signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/artemis-ci-only.p12" "$RUNNER_TEMP/ci-certificate.der"
       - name: Publish actionable verification diagnostics
         if: always()
         shell: bash

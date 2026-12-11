@@ -1,0 +1,150 @@
+name: Android signed prerelease
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version name, for example 0.1.1'
+        required: true
+        default: '0.1.1'
+        type: string
+      version_code:
+        description: 'Positive version code; increase for every distributed update'
+        required: true
+        default: '2'
+        type: string
+      publish:
+        description: 'Publish a GitHub prerelease after verification (otherwise artifact only)'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  signed-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Configure required reviewers and branch restrictions on this environment before distribution.
+    environment: android-release
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: apps/android_voice
+    env:
+      VERSION_NAME: ${{ inputs.version_name }}
+      VERSION_CODE: ${{ inputs.version_code }}
+      EXPECTED_CERT_SHA256: ${{ vars.ANDROID_SIGNING_CERT_SHA256 }}
+      ANDROID_RELEASE_STORE_FILE: ${{ runner.temp }}/artemis-owner-release.p12
+      ANDROID_RELEASE_STORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_STORE_PASSWORD }}
+      ANDROID_RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+      ANDROID_RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate inputs and restore private signing material
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+          import re
+          required = ['RELEASE_KEYSTORE_BASE64', 'ANDROID_RELEASE_STORE_PASSWORD',
+                      'ANDROID_RELEASE_KEY_ALIAS', 'ANDROID_RELEASE_KEY_PASSWORD', 'EXPECTED_CERT_SHA256']
+          missing = [name for name in required if not os.environ.get(name, '').strip()]
+          if missing:
+              raise SystemExit('Owner signing setup incomplete: ' + ', '.join(missing) + '. No unsigned/debug-signed installer will be published.')
+          version = os.environ['VERSION_NAME']
+          code = os.environ['VERSION_CODE']
+          if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', version):
+              raise SystemExit('Invalid version name')
+          if not re.fullmatch(r'[1-9][0-9]{0,9}', code) or int(code) > 2100000000:
+              raise SystemExit('Invalid version code')
+          import sys
+          sys.path.insert(0, 'tools')
+          from verify_release_apk import certificate_digest
+          certificate_digest(os.environ['EXPECTED_CERT_SHA256'])
+          try:
+              data = base64.b64decode(os.environ['RELEASE_KEYSTORE_BASE64'], validate=True)
+          except ValueError:
+              raise SystemExit('Invalid base64 keystore secret') from None
+          if not data or len(data) > 1048576:
+              raise SystemExit('Invalid keystore size')
+          path = Path(os.environ['ANDROID_RELEASE_STORE_FILE'])
+          fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+          with os.fdopen(fd, 'wb') as stream:
+              stream.write(data)
+          PY
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          # Do not save a signing-configured Gradle state in shared caches.
+          cache-disabled: true
+      - name: Validate parity and release tooling
+        run: |
+          python tools/check_parity.py
+          python tools/generate_action_catalog.py --check
+          python -m unittest discover -s tools -p 'test_*.py' -v
+      - name: Test, lint and build the owner-signed release
+        run: >-
+          ./gradlew --no-daemon --no-configuration-cache
+          -PartemisRequireReleaseSigning=true
+          -PartemisVersionName="$VERSION_NAME" -PartemisVersionCode="$VERSION_CODE"
+          :app:testReleaseUnitTest :app:lintRelease :app:assembleRelease
+      - name: Verify installer and generate public integrity metadata
+        run: |
+          mkdir -p release-out
+          cp app/build/outputs/apk/release/app-release.apk "release-out/artemis-voice-$VERSION_NAME.apk"
+          python tools/verify_release_apk.py \
+            --apk "release-out/artemis-voice-$VERSION_NAME.apk" \
+            --build-tools "$ANDROID_HOME/build-tools/35.0.0" \
+            --expected-cert-sha256 "$EXPECTED_CERT_SHA256" \
+            --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" --commit "$GITHUB_SHA"
+          cp RELEASE.md release-out/INSTALLATION.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: artemis-voice-signed-release-${{ inputs.version_name }}
+          path: apps/android_voice/release-out/
+          if-no-files-found: error
+      - name: Publish explicitly requested GitHub prerelease
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          TAG="android-v$VERSION_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo 'This release already exists; refusing to overwrite it.' >&2
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/artemis-release-notes.md" <<EOF
+          Android prerelease built from $GITHUB_SHA, version code $VERSION_CODE.
+
+          Download the APK, checksum and build-info JSON. Confirm the signer fingerprint against the owner-published identity before installing.
+
+          This is an incomplete native Artemis port, not a claim of feature/performance parity. Play Protect acceptance and on-device behavior have not been verified. Release signing does not remove sensitive-access warnings or establish Play policy eligibility. Keep Play Protect enabled. Read INSTALLATION.md before use.
+          EOF
+          gh release create "$TAG" release-out/* --target "$GITHUB_SHA" --prerelease \
+            --title "Artemis Voice $VERSION_NAME — Android prerelease" --notes-file "$RUNNER_TEMP/artemis-release-notes.md"
+      - name: Remove private keystore
+        if: always()
+        run: rm -f "$ANDROID_RELEASE_STORE_FILE"
