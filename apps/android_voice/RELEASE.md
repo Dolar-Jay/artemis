@@ -48,6 +48,45 @@ uploaded as an installable release. A debug APK artifact is not the release inst
 
 ## One-time owner signing setup
 
+### Recommended: interactive local setup helper
+
+The error listing all five inputs means the signing environment has not been populated. Rerunning
+Actions alone cannot fix that. `RELEASE_KEYSTORE_BASE64` and `EXPECTED_CERT_SHA256` in the old log
+are internal workflow aliases, **not** the GitHub setting names; use the names in the table below.
+In particular the fingerprint must be a **variable** named `ANDROID_SIGNING_CERT_SHA256`.
+
+On your own trusted computer, install Python 3.11+, a JDK (`keytool`) and GitHub CLI (`gh`). Sign in
+locally with `gh auth login` using an account authorized to manage this repository's environment
+secrets/variables. In GitHub Settings → Environments create `android-release` with appropriate
+reviewers/branch restrictions first. The helper does not create or weaken environment protections.
+
+For a **first release only**, create a private directory outside the checkout and run from the
+repository root (example for a Unix-like shell):
+
+```sh
+mkdir -m 700 -p "$HOME/.artemis-signing"
+python apps/android_voice/tools/setup_release_signing.py --repo Dolar-Jay/artemis \
+  --keystore "$HOME/.artemis-signing/artemis-release.p12" --create
+```
+
+The helper asks you to confirm the repository and prompts for a new password privately (at least
+12 characters). It creates a persistent PKCS12 key, verifies private-key access, computes the public
+fingerprint and sets all four secrets plus the certificate variable through your local `gh` login.
+It never puts the passwords/keystore in command-line arguments or prints them. On Windows use a
+private directory in your user profile and the corresponding quoted path instead of `$HOME`.
+
+**Already have a key?** Omit `--create`, supply its existing path and `--alias` if needed. Do not
+create a new key for an already distributed app. The helper refuses debug keys, overwriting a key,
+rotation away from an existing pin, or overwriting unpinned existing signing secrets. If an upload
+is interrupted, preserve the created key and rerun with that same path **without `--create`**. A
+pin is written first so incomplete uploads can resume with the exact same identity. No release is
+automatically dispatched, and no secrets are uploaded to any repository you did not confirm.
+
+Back up the encrypted keystore and passwords independently. After successful setup, rerun the
+failed signed-release job on the reviewed source branch. Keep private files/passwords out of chat.
+
+### Manual setup alternative
+
 Use your existing release identity if this application ID already has distributed releases.
 Otherwise create a dedicated key on a trusted local computer, for example with Android Studio's
 **Generate Signed Bundle / APK → APK → Create new**, or the JDK's `keytool`:

@@ -60,11 +60,22 @@ jobs:
           import os
           from pathlib import Path
           import re
-          required = ['RELEASE_KEYSTORE_BASE64', 'ANDROID_RELEASE_STORE_PASSWORD',
-                      'ANDROID_RELEASE_KEY_ALIAS', 'ANDROID_RELEASE_KEY_PASSWORD', 'EXPECTED_CERT_SHA256']
-          missing = [name for name in required if not os.environ.get(name, '').strip()]
+          required = {
+              'RELEASE_KEYSTORE_BASE64': 'secret ANDROID_RELEASE_KEYSTORE_BASE64',
+              'ANDROID_RELEASE_STORE_PASSWORD': 'secret ANDROID_RELEASE_STORE_PASSWORD',
+              'ANDROID_RELEASE_KEY_ALIAS': 'secret ANDROID_RELEASE_KEY_ALIAS',
+              'ANDROID_RELEASE_KEY_PASSWORD': 'secret ANDROID_RELEASE_KEY_PASSWORD',
+              'EXPECTED_CERT_SHA256': 'variable ANDROID_SIGNING_CERT_SHA256',
+          }
+          missing = [label for name, label in required.items() if not os.environ.get(name, '').strip()]
           if missing:
-              raise SystemExit('Owner signing setup incomplete: ' + ', '.join(missing) + '. No unsigned/debug-signed installer will be published.')
+              message = ('Configure GitHub environment android-release: ' + ', '.join(missing) +
+                         '. Run tools/setup_release_signing.py on your trusted computer or follow RELEASE.md. '
+                         'Rerunning without this setup cannot publish an installer.')
+              print('::error title=Owner signing setup incomplete::' + message)
+              with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                  summary.write('## Signing setup required\n\n' + message + '\n')
+              raise SystemExit('No unsigned/debug-signed installer will be published.')
           version = os.environ['VERSION_NAME']
           code = os.environ['VERSION_CODE']
           if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9.-]+)?', version):
