@@ -161,6 +161,8 @@ import java.text.NumberFormat
             Text(task.goal, style = MaterialTheme.typography.headlineMedium)
             // One result, not a duplicated status + answer. Underlying errors remain visible after Stop.
             SelectionContainer { Text(task.answer ?: task.status, style = MaterialTheme.typography.bodyLarge) }
+            task.lastLlmCall?.let { info -> Text(stringResource(if (info.fallbackUsed) R.string.last_llm_fallback else R.string.last_llm_primary,
+                info.provider.displayName(), info.model), style = MaterialTheme.typography.bodySmall) }
         }
     }
     if (task.running && !task.paused && task.approval == null) LoadingState(stringResource(when (task.phase) {

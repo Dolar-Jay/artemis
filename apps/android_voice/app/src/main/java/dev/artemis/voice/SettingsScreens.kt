@@ -90,6 +90,24 @@ internal object SpaceWidth { val reading = androidx.compose.ui.unit.Dp(760f) }
         OutlinedTextField(prefs.fallback, { value -> model.preferences { it.copy(fallback = value.take(120)) } }, label = { Text(stringResource(R.string.fallback)) }, singleLine = true, enabled = enabled,
             isError = !fallbackValid, supportingText = { Text(stringResource(if (fallbackValid) R.string.fallback_hint else R.string.invalid_model_inline)) }, modifier = Modifier.fillMaxWidth())
     }
+    Column(verticalArrangement = Arrangement.spacedBy(Space.md)) {
+        SectionHeading(R.string.connection_check_title)
+        Text(stringResource(R.string.connection_check_disclosure), style = MaterialTheme.typography.bodyMedium)
+        val checking = ui.connectionCheck.phase == ConnectionCheckPhase.CHECKING
+        val canCheck = enabled && ui.cloudConsent && ui.apiKey.isNotBlank() && !checking
+        OutlinedButton(onClick = { model.checkConnection() }, enabled = canCheck && modelValid) { Text(stringResource(R.string.test_primary_model)) }
+        if (prefs.fallback.isNotBlank()) OutlinedButton(onClick = { model.checkConnection(fallback = true) }, enabled = canCheck && fallbackValid) { Text(stringResource(R.string.test_fallback_model)) }
+        when (ui.connectionCheck.phase) {
+            ConnectionCheckPhase.CHECKING -> {
+                LoadingState(stringResource(R.string.connection_check_running, ui.connectionCheck.model))
+                TextButton(onClick = model::cancelConnectionCheck) { Text(stringResource(R.string.cancel_connection_check)) }
+            }
+            ConnectionCheckPhase.SUCCEEDED -> Information(stringResource(R.string.connection_check_success, ui.connectionCheck.model))
+            ConnectionCheckPhase.FAILED -> Information(ui.connectionCheck.message, error = true)
+            ConnectionCheckPhase.CANCELLED -> Text(stringResource(R.string.connection_check_cancelled))
+            ConnectionCheckPhase.IDLE -> Unit
+        }
+    }
     Column(Modifier.selectableGroup()) {
         SectionHeading(R.string.execution_profile)
         RunProfile.entries.forEach { profile -> ChoiceRow(stringResource(if (profile == RunProfile.FLASH) R.string.profile_flash_title else R.string.profile_pro_title),

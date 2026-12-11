@@ -101,6 +101,7 @@ class AgentEngine(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
+                    if (error is LlmFailure && error.terminal) return finish(false, error.message ?: "Provider request rejected.")
                     consecutiveErrors++
                     feedback = "Rejected before execution: ${error.message}"
                     record("rejected", feedback)
@@ -120,6 +121,7 @@ class AgentEngine(
                         consecutiveErrors = 0
                     } catch (cancelled: CancellationException) { throw cancelled }
                     catch (error: Exception) {
+                        if (error is LlmFailure && error.terminal) return finish(false, error.message ?: "Provider request rejected.")
                         feedback = "Tool failed (${call.name}): ${error.message}"
                         record("tool_error", feedback)
                         consecutiveErrors++

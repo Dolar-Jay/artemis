@@ -223,4 +223,15 @@
     <string name="microphone_settings">Open app permission settings</string>
     <string name="consent_provider">Selected provider: %1$s</string>
     <string name="provider_changed">Provider changed. Enter its key and review session consent again.</string>
+    <string name="connection_check_title">Verify provider communication</string>
+    <string name="connection_check_disclosure">Each button sends a small, potentially billable JSON request using your key. No task, screen, audio or image is included. Tests never switch to another model automatically. Success verifies this text/JSON request only, not image support or future availability. Requires internet and session consent.</string>
+    <string name="connection_check_failed">Provider verification failed. Review your configuration and try again.</string>
+    <string name="test_primary_model">Test primary model</string>
+    <string name="test_fallback_model">Test fallback model</string>
+    <string name="connection_check_running">Testing %1$s…</string>
+    <string name="cancel_connection_check">Cancel connection test</string>
+    <string name="connection_check_success">Verified a JSON response from %1$s. Editing provider, key, model or consent clears this result.</string>
+    <string name="connection_check_cancelled">Connection test cancelled. No further model is requested.</string>
+    <string name="last_llm_primary">Last reasoning call: %1$s · %2$s · primary model</string>
+    <string name="last_llm_fallback">Last reasoning call: %1$s · %2$s · fallback model</string>
 </resources>

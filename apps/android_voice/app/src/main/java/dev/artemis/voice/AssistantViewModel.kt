@@ -12,6 +12,7 @@ import androidx.lifecycle.viewModelScope
 import java.text.Collator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -56,6 +57,7 @@ data class AssistantUiState(
     val eventsError: Boolean = false,
     val microphoneDenied: Boolean = false,
     val notificationsDenied: Boolean = false,
+    val connectionCheck: ConnectionCheck = ConnectionCheck(),
 ) {
     override fun toString(): String = "AssistantUiState(destination=$destination, key=<redacted>, historyItems=${sessions.size})"
 }
@@ -71,6 +73,41 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     private var appsRevision = 0
     private var historyRevision = 0
     private var eventsRevision = 0
+    private var connectionJob: Job? = null
+    private var connectionRevision = 0
+    private fun invalidateConnection() {
+        connectionRevision++
+        connectionJob?.cancel()
+        mutable.update { it.copy(connectionCheck = ConnectionCheck()) }
+    }
+    fun cancelConnectionCheck() {
+        invalidateConnection()
+        mutable.update { it.copy(connectionCheck = ConnectionCheck(ConnectionCheckPhase.CANCELLED)) }
+    }
+    fun checkConnection(fallback: Boolean = false) {
+        if (AppState.flow.value.running) { notify(R.string.settings_locked); return }
+        invalidateConnection()
+        val revision = connectionRevision
+        val ui = mutable.value
+        try {
+            require(ui.cloudConsent) { context.getString(R.string.cloud_consent_needed) }
+            val model = if (fallback) ui.preferences.fallback.trim() else ui.preferences.model.trim()
+            val settings = ModelSettings(ui.preferences.provider, ui.apiKey.trim(), model)
+            mutable.update { it.copy(connectionCheck = ConnectionCheck(ConnectionCheckPhase.CHECKING, model)) }
+            connectionJob = viewModelScope.launch {
+                try {
+                    val info = LlmClient.checkConnection(settings)
+                    if (revision == connectionRevision) mutable.update { it.copy(connectionCheck = ConnectionCheck(ConnectionCheckPhase.SUCCEEDED, info.model)) }
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (error: Exception) {
+                    val safe = if (error is LlmFailure) error.message.orEmpty() else context.getString(R.string.connection_check_failed)
+                    if (revision == connectionRevision) mutable.update { it.copy(connectionCheck = ConnectionCheck(ConnectionCheckPhase.FAILED, model, safe)) }
+                }
+            }
+        } catch (error: IllegalArgumentException) {
+            mutable.update { it.copy(connectionCheck = ConnectionCheck(ConnectionCheckPhase.FAILED, message = error.message ?: context.getString(R.string.connection_check_failed))) }
+        }
+    }
 
     private fun loadPreferences(): UserPreferences = runCatching {
         val vision = prefs.getBoolean("vision", false)
@@ -91,7 +128,9 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun preferences(change: (UserPreferences) -> UserPreferences) {
         if (AppState.flow.value.running) { notify(R.string.settings_locked); return }
-        val next = change(mutable.value.preferences)
+        val before = mutable.value.preferences
+        val next = change(before)
+        if (next.provider != before.provider || next.model != before.model || next.fallback != before.fallback) invalidateConnection()
         mutable.update { it.copy(preferences = next) }
         prefs.edit().putString("provider", next.provider.name).putString("model", next.model)
             .putString("fallback", next.fallback).putStringSet("allowed", next.allowedPackages)
@@ -103,6 +142,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     }
     fun provider(provider: ModelProvider) {
         if (provider == mutable.value.preferences.provider || AppState.flow.value.running) return
+        invalidateConnection()
         mutable.update { it.copy(apiKey = "", cloudConsent = false) }
         notify(R.string.provider_changed)
         preferences { it.copy(provider = provider, fallback = "", model = when (provider) {
@@ -112,8 +152,8 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
         }) }
     }
     fun draft(value: String) { mutable.update { it.copy(draft = value.take(1000)) } }
-    fun key(value: String) { if (!AppState.flow.value.running) mutable.update { it.copy(apiKey = value) } }
-    fun consent(value: Boolean) { if (!AppState.flow.value.running) mutable.update { it.copy(cloudConsent = value) } }
+    fun key(value: String) { if (!AppState.flow.value.running) { invalidateConnection(); mutable.update { it.copy(apiKey = value.take(4096)) } } }
+    fun consent(value: Boolean) { if (!AppState.flow.value.running) { invalidateConnection(); mutable.update { it.copy(cloudConsent = value) } } }
     fun navigate(destination: Destination) { mutable.update { it.copy(destination = destination) }; if (destination == Destination.HISTORY) loadHistory() }
     fun settingsPage(page: SettingsPage?) { mutable.update { it.copy(destination = Destination.SETTINGS, settingsPage = page) } }
     fun guidance(value: String) { mutable.update { it.copy(guidanceDraft = value.take(1000)) } }
@@ -126,6 +166,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
     private fun notify(resource: Int) = notice(context.getString(resource))
 
     fun runInstruction(): RequiredAccess {
+        if (mutable.value.connectionCheck.phase == ConnectionCheckPhase.CHECKING) cancelConnectionCheck()
         val ui = mutable.value
         try {
             require(ui.draft.isNotBlank()) { context.getString(R.string.enter_instruction) }
@@ -133,7 +174,7 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
             if (TaskPreflight.isIndependentLocal(ui.draft)) {
                 val answer = LocalCommands.execute(context, ui.draft) ?: error(context.getString(R.string.local_unavailable))
                 AppState.update { it.copy(goal = ui.draft, status = answer, answer = answer, phase = RunPhase.COMPLETED,
-                    plan = emptyList(), events = emptyList(), approval = null, paused = false, startedAt = android.os.SystemClock.elapsedRealtime()) }
+                    plan = emptyList(), events = emptyList(), approval = null, paused = false, startedAt = android.os.SystemClock.elapsedRealtime(), lastLlmCall = null) }
                 navigate(Destination.TASK)
                 return RequiredAccess.READY
             }
@@ -232,5 +273,5 @@ class AssistantViewModel(application: Application) : AndroidViewModel(applicatio
             catch (error: Exception) { if (error is CancellationException) throw error; notify(R.string.history_failed) }
         }
     }
-    override fun onCleared() { mutable.update { it.copy(apiKey = "", draft = "", guidanceDraft = "", cloudConsent = false) }; super.onCleared() }
+    override fun onCleared() { invalidateConnection(); mutable.update { it.copy(apiKey = "", draft = "", guidanceDraft = "", cloudConsent = false) }; super.onCleared() }
 }

@@ -139,7 +139,7 @@ class AssistantService : AccessibilityService() {
             var journal: RunJournal = VolatileJournal
             var terminalMessage = "Interrupted before completion."
             AppState.update { it.copy(running = true, status = "Starting…", approval = null, answer = null, phase = RunPhase.PREFLIGHT, paused = false,
-                goal = instruction, profile = profile, plan = emptyList(), events = emptyList(), startedAt = android.os.SystemClock.elapsedRealtime()) }
+                goal = instruction, profile = profile, plan = emptyList(), events = emptyList(), startedAt = android.os.SystemClock.elapsedRealtime(), lastLlmCall = null) }
             try {
                 require(instruction.isNotBlank() && instruction.length <= 1000) { "Use an instruction of 1–1000 characters." }
                 ensureInteractive()
@@ -155,7 +155,7 @@ class AssistantService : AccessibilityService() {
                     if (keepHistory) journal = HistoryStore.get(this@AssistantService).start(instruction, profile)
                     postNotification("Preparing an AI task. You can stop at any time.")
                     val outcome = AgentEngine(
-                        model = OnlineModelGateway(settings, allowed),
+                        model = OnlineModelGateway(settings, allowed, onCall = { info -> AppState.update { it.copy(lastLlmCall = info) } }),
                         device = AndroidDevice(this@AssistantService, allowed, control, if (vision.enabled) ScreenVision(this@AssistantService, vision) else null),
                         approval = ApprovalGate { awaitApproval(it) },
                         journal = journal, allowed = allowed, options = EngineOptions(profile, maxTurns),

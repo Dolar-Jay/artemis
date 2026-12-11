@@ -16,6 +16,7 @@ mkdir -p "$APP/build/core-checks"
 "$KOTLINC" \
   "$APP/app/src/main/java/dev/artemis/voice/Protocol.kt" \
   "$APP/app/src/main/java/dev/artemis/voice/AgentEngine.kt" \
+  "$APP/app/src/main/java/dev/artemis/voice/LlmContracts.kt" \
   "$APP/app/src/main/java/dev/artemis/voice/RunControl.kt" \
   "$APP/app/src/main/java/dev/artemis/voice/TaskWorkspace.kt" \
   "$APP/app/src/main/java/dev/artemis/voice/PromptLedger.kt" \

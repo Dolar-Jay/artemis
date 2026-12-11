@@ -17,6 +17,7 @@ data class AssistantState(
     val plan: List<String> = emptyList(),
     val events: List<StepEvent> = emptyList(),
     val startedAt: Long = 0,
+    val lastLlmCall: LlmCallInfo? = null,
 )
 
 /** Process-local only: never persists observations, credentials, or task history. */
