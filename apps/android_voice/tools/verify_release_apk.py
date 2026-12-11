@@ -19,7 +19,9 @@ def validate_signature(output: str, expected: str) -> str:
     expected = certificate_digest(expected)
     if "android debug" in output.lower():
         raise ValueError("Debug signing certificates are not release identities.")
-    digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest:\s*([a-fA-F0-9:]+)\s*$", output, re.MULTILINE)
+    digests = re.findall(
+        r"^Signer #\d+ certificate SHA-256 digest:\s*([a-fA-F0-9:]+)\s*$", output, re.MULTILINE
+    )
     if len(digests) != 1 or certificate_digest(digests[0]) != expected:
         raise ValueError("APK signer does not match the single owner-pinned release certificate.")
     return expected
@@ -48,7 +50,9 @@ def validate_manifest_flags(output: str) -> None:
     for match in re.finditer(r"android:(?:debuggable|testOnly)\([^)]*\)=(.*)", output):
         # Android's default is false when absent. If explicitly present, require a known false value.
         if not re.fullmatch(r'(?:\(type 0x12\))?0x0+|"false"', match.group(1).strip()):
-            raise ValueError("Release manifest must not enable debugging or test-only installation.")
+            raise ValueError(
+                "Release manifest must not enable debugging or test-only installation."
+            )
 
 
 def main() -> None:
@@ -65,23 +69,45 @@ def main() -> None:
     if not args.apk.is_file() or args.apk.stat().st_size == 0:
         parser.error("APK is missing or empty.")
     signature = subprocess.check_output(
-        [str(args.build_tools / "apksigner"), "verify", "--verbose", "--print-certs", str(args.apk)], text=True
+        [
+            str(args.build_tools / "apksigner"),
+            "verify",
+            "--verbose",
+            "--print-certs",
+            str(args.apk),
+        ],
+        text=True,
     )
     digest = validate_signature(signature, args.expected_cert_sha256)
-    badging = subprocess.check_output([str(args.build_tools / "aapt"), "dump", "badging", str(args.apk)], text=True)
+    badging = subprocess.check_output(
+        [str(args.build_tools / "aapt"), "dump", "badging", str(args.apk)], text=True
+    )
     validate_badging(badging, args.version_code, args.version_name)
     manifest = subprocess.check_output(
-        [str(args.build_tools / "aapt"), "dump", "xmltree", str(args.apk), "AndroidManifest.xml"], text=True
+        [str(args.build_tools / "aapt"), "dump", "xmltree", str(args.apk), "AndroidManifest.xml"],
+        text=True,
     )
     validate_manifest_flags(manifest)
     sha256 = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     args.apk.with_suffix(".apk.sha256").write_text(f"{sha256}  {args.apk.name}\n", encoding="utf-8")
-    args.apk.with_suffix(".build-info.json").write_text(json.dumps({
-        "application_id": "dev.artemis.voice", "version_code": args.version_code,
-        "version_name": args.version_name, "commit": args.commit, "apk_sha256": sha256,
-        "certificate_sha256": digest, "debuggable": False,
-        "play_protect_acceptance_verified": False, "device_runtime_verified": False,
-    }, indent=2) + "\n", encoding="utf-8")
+    args.apk.with_suffix(".build-info.json").write_text(
+        json.dumps(
+            {
+                "application_id": "dev.artemis.voice",
+                "version_code": args.version_code,
+                "version_name": args.version_name,
+                "commit": args.commit,
+                "apk_sha256": sha256,
+                "certificate_sha256": digest,
+                "debuggable": False,
+                "play_protect_acceptance_verified": False,
+                "device_runtime_verified": False,
+            },
+            indent=2,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
     print("Release APK signature, identity, version, SDK and non-debug flags verified.")
 
 
