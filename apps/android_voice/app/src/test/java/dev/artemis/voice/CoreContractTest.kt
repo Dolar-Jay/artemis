@@ -6,6 +6,6 @@ import org.junit.Test
 
 class CoreContractTest {
     @Test fun productionEngineContracts() = runBlocking {
-        assertEquals(51, CoreContractChecks.runAll())
+        assertEquals(52, CoreContractChecks.runAll())
     }
 }

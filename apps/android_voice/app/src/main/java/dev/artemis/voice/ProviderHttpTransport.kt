@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -66,6 +67,7 @@ internal class OkHttpProviderTransport(private val client: OkHttpClient = defaul
                 } catch (error: Exception) {
                     val safe = when (error) {
                         is LlmFailure -> error
+                        is CharacterCodingException -> LlmFailure(request.provider, LlmFailureKind.INVALID_RESPONSE)
                         is InterruptedIOException -> LlmFailure(request.provider, LlmFailureKind.TIMEOUT)
                         is IOException -> LlmFailure(request.provider, LlmFailureKind.NETWORK)
                         else -> LlmFailure(request.provider, LlmFailureKind.INVALID_RESPONSE)
