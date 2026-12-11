@@ -42,6 +42,15 @@ def validate_badging(output: str, version_code: int, version_name: str) -> None:
         raise ValueError("Unexpected minimum/target Android SDK.")
 
 
+def validate_manifest_flags(output: str) -> None:
+    if not re.search(r"^\s*E: application(?:\s|$)", output, re.MULTILINE):
+        raise ValueError("Missing compiled application manifest.")
+    for match in re.finditer(r"android:(?:debuggable|testOnly)\([^)]*\)=(.*)", output):
+        # Android's default is false when absent. If explicitly present, require a known false value.
+        if not re.fullmatch(r'(?:\(type 0x12\))?0x0+|"false"', match.group(1).strip()):
+            raise ValueError("Release manifest must not enable debugging or test-only installation.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apk", required=True, type=Path)
@@ -61,6 +70,10 @@ def main() -> None:
     digest = validate_signature(signature, args.expected_cert_sha256)
     badging = subprocess.check_output([str(args.build_tools / "aapt"), "dump", "badging", str(args.apk)], text=True)
     validate_badging(badging, args.version_code, args.version_name)
+    manifest = subprocess.check_output(
+        [str(args.build_tools / "aapt"), "dump", "xmltree", str(args.apk), "AndroidManifest.xml"], text=True
+    )
+    validate_manifest_flags(manifest)
     sha256 = hashlib.sha256(args.apk.read_bytes()).hexdigest()
     args.apk.with_suffix(".apk.sha256").write_text(f"{sha256}  {args.apk.name}\n", encoding="utf-8")
     args.apk.with_suffix(".build-info.json").write_text(json.dumps({

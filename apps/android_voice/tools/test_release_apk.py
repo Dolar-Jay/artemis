@@ -1,7 +1,7 @@
 """Parser regressions; actual APK signing/manifest verification also runs in Android CI."""
 
 import unittest
-from verify_release_apk import certificate_digest, validate_badging, validate_signature
+from verify_release_apk import certificate_digest, validate_badging, validate_signature, validate_manifest_flags
 
 DIGEST = "ab" * 32
 SIGNATURE = f"Verifies\nSigner #1 certificate DN: CN=Artemis Voice Release\nSigner #1 certificate SHA-256 digest: {DIGEST}\n"
@@ -30,6 +30,17 @@ class ReleaseApkChecks(unittest.TestCase):
         for flag in ("application-debuggable", "application-testOnly"):
             with self.subTest(flag=flag), self.assertRaises(ValueError):
                 validate_badging(BADGING + flag, 2, "0.1.1")
+
+    def test_compiled_manifest_flags_fail_closed(self):
+        manifest = "  E: application (line=12)\n"
+        validate_manifest_flags(manifest)
+        validate_manifest_flags(manifest + "    A: android:debuggable(0x0101000f)=(type 0x12)0x0\n")
+        for name in ("debuggable", "testOnly"):
+            for value in ("(type 0x12)0xffffffff", '"true"', "unknown"):
+                with self.subTest(name=name, value=value), self.assertRaises(ValueError):
+                    validate_manifest_flags(manifest + f"    A: android:{name}(0x0101000f)={value}\n")
+        with self.assertRaises(ValueError):
+            validate_manifest_flags("")
 
     def test_wrong_application_version_or_sdk_are_rejected(self):
         for badging in (BADGING.replace("dev.artemis.voice", "other.app"),
